@@ -1,10 +1,10 @@
 import os
 import paho.mqtt.client as mqtt
-broker_host:str = os.environ["MQTT_HOST"]
-broker_port: int= int(os.environ["MQTT_PORT"])
-broker_username: str = os.environ["MQTT_USERNAME"]
-broker_topic:str= os.environ["MQTT_TOPIC"] 
-broker_password: str = os.environ["MQTT_PASSWORD"]
+broker_host:str = os.environ["SUB_MQTT_HOST"]
+broker_port: int= int(os.environ["SUB_MQTT_PORT"])
+broker_username: str = os.environ["SUB_MQTT_USERNAME"]
+broker_topic:str= os.environ["SUB_MQTT_TOPIC"] 
+broker_password: str = os.environ["SUB_MQTT_PASSWORD"]
 print(broker_host,broker_port,broker_username,broker_topic)
 
 client= mqtt.Client(callback_api_version=mqtt.CallbackAPIVersion.VERSION2 , 
