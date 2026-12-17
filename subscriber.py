@@ -1,5 +1,9 @@
 import os
+import json
+from schemas import TelemetryReport
+from pydantic import ValidationError
 import paho.mqtt.client as mqtt
+
 broker_host:str = os.environ["SUB_MQTT_HOST"]
 broker_port: int= int(os.environ["SUB_MQTT_PORT"])
 broker_username: str = os.environ["SUB_MQTT_USERNAME"]
@@ -13,7 +17,7 @@ client= mqtt.Client(callback_api_version=mqtt.CallbackAPIVersion.VERSION2 ,
 
 client.username_pw_set(username=broker_username, password=broker_password)
 
-client.user_data_set([])
+#client.user_data_set([])
 
 def to_connect(client, userdata, flags, reason_code, properties):
     if reason_code.is_failure:
@@ -24,13 +28,32 @@ def to_connect(client, userdata, flags, reason_code, properties):
         client.subscribe(broker_topic, qos=1) 
         print("Connected to EMQX successfully!")
 
+
 def to_message(client, userdata, message):
-    # userdata is the structure we choose to provide, here it's a list()
-    userdata.append(message.payload)
-    print(message.topic, message.payload.decode("utf-8"))
-    # We only want to process 10 messages
-    if len(userdata) >= 10:
-        client.unsubscribe(broker_topic)
+
+    # Step 1: Decode bytes into string
+    try:
+        payload = message.payload.decode("utf-8")
+    except UnicodeDecodeError:
+        print("Payload is not valid UTF-8")
+        return
+
+    # Step 2: Parse JSON string into dictionary
+    try:
+        data = json.loads(payload)
+    except json.JSONDecodeError:
+        print("Payload contains invalid JSON")
+        return
+
+    # Step 3: Validate dictionary using Pydantic
+    try:
+        report = TelemetryReport.model_validate(data)
+    except ValidationError as e:
+        print(f"Pydantic validation failed: {e}")
+        return
+
+    print(f"Valid telemetry received: {report.device_id}")
+    print(f"Sequence: {report.sequence}")
 
 
 client.on_connect=to_connect
